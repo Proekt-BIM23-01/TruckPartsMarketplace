@@ -54,4 +54,21 @@ class FakeCheckoutRepository @Inject constructor() : CheckoutRepository {
 
         return CheckoutResult.Success(orderId)
     }
+    override suspend fun submitOrderWithToken(
+        items: List<CheckoutItem>,
+        paymentToken: String
+    ): CheckoutResult {
+        delay(1500)
+
+        android.util.Log.d("Checkout", "Got payment token: ${paymentToken.take(12)}...")
+
+        val alreadySold = items.firstOrNull { it.productId in soldProductIds }
+        if (alreadySold != null) {
+            return CheckoutResult.Failure(CheckoutError.OutOfStock)
+        }
+
+        soldProductIds.addAll(items.map { it.productId })
+        val orderId = "ORD-${java.util.UUID.randomUUID().toString().take(8).uppercase()}"
+        return CheckoutResult.Success(orderId)
+    }
 }

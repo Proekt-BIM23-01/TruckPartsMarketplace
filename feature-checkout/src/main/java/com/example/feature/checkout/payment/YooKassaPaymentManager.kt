@@ -9,6 +9,7 @@ import ru.yoomoney.sdk.kassa.payments.checkoutParameters.PaymentParameters
 import ru.yoomoney.sdk.kassa.payments.checkoutParameters.SavePaymentMethod
 import java.math.BigDecimal
 import java.util.Currency
+import ru.yoomoney.sdk.kassa.payments.checkoutParameters.TestParameters
 
 /**
  * Обёртка над YooKassa Android SDK.
@@ -35,8 +36,12 @@ class YooKassaPaymentManager {
             shopId = shopId,
             savePaymentMethod = SavePaymentMethod.OFF,
             paymentMethodTypes = setOf(PaymentMethodType.BANK_CARD)
+
+        )
+        val testParameters = TestParameters(
+            showLogs = true
         )
 
-        return Checkout.createTokenizeIntent(activity, paymentParameters)
+        return Checkout.createTokenizeIntent(activity, paymentParameters,testParameters)
     }
 }
