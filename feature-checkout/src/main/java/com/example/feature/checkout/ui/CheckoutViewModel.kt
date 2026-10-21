@@ -1,11 +1,16 @@
 package com.example.feature.checkout.ui
 
+import android.app.Activity
+import android.content.Intent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.feature.checkout.BuildConfig
+import com.example.feature.checkout.domain.CheckoutError
 import com.example.feature.checkout.domain.CheckoutItem
 import com.example.feature.checkout.domain.CheckoutRepository
 import com.example.feature.checkout.domain.CheckoutResult
+import com.example.feature.checkout.payment.YooKassaPaymentManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,8 +31,11 @@ class CheckoutViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(CheckoutUiState())
     val uiState: StateFlow<CheckoutUiState> = _uiState.asStateFlow()
 
+    // Менеджер для работы с SDK ЮKassa
+    private val yooKassaPaymentManager = YooKassaPaymentManager()
+
     init {
-        // Читаем список товаров, переданный через навигацию (JSON-строка)
+        // Читаем JSON со списком товаров из аргументов навигации
         val itemsJson: String? = savedStateHandle[ARG_ITEMS_JSON]
         val items = decodeItems(itemsJson)
 
@@ -40,29 +48,61 @@ class CheckoutViewModel @Inject constructor(
     }
 
     /**
-     * Обработка нажатия "Оплатить".
+     * Создаёт Intent для открытия формы оплаты ЮKassa.
+     * Вызывается из CheckoutScreen при нажатии кнопки "Оплатить".
      */
-    fun onPayClicked() {
-        // Защита от двойного тапа
-        if (_uiState.value.isProcessing) return
+    fun createPaymentIntent(activity: Activity): Intent {
+        return yooKassaPaymentManager.createTokenizeIntent(
+            activity = activity,
+            clientApplicationKey = BuildConfig.YOOKASSA_CLIENT_KEY,
+            shopId = BuildConfig.YOOKASSA_SHOP_ID,
+            totalAmount = _uiState.value.totalAmount
+        )
+    }
+
+    /**
+     * Обрабатывает результат работы SDK ЮKassa.
+     * Вызывается из CheckoutScreen, когда форма оплаты закрылась.
+     *
+     * @param resultJson JSON-строка с результатом от SDK, либо null, если пользователь отменил.
+     */
+    fun onPaymentResult(resultJson: String?) {
+        // Пользователь закрыл форму или отменил оплату
+        if (resultJson == null) {
+            _uiState.update { it.copy(isProcessing = false) }
+            return
+        }
 
         viewModelScope.launch {
-            // 1. Включаем спиннер, чистим прошлые ошибки
             _uiState.update { it.copy(isProcessing = true, error = null) }
 
-            // 2. Дёргаем репозиторий
-            val result = repository.submitOrder(_uiState.value.items)
+            // Извлекаем платёжный токен из JSON
+            val token = parsePaymentToken(resultJson)
+            if (token == null) {
+                _uiState.update {
+                    it.copy(
+                        isProcessing = false,
+                        error = CheckoutError.Unknown("Не удалось получить токен оплаты")
+                    )
+                }
+                return@launch
+            }
 
-            // 3. Обрабатываем результат
-            when (result) {
+            // Отправляем заказ с токеном в репозиторий
+            val checkoutResult = repository.submitOrderWithToken(
+                items = _uiState.value.items,
+                paymentToken = token
+            )
+
+            when (checkoutResult) {
                 is CheckoutResult.Success -> {
                     _uiState.update {
-                        it.copy(isProcessing = false, successOrderId = result.orderId)
+                        it.copy(isProcessing = false, successOrderId = checkoutResult.orderId)
                     }
                 }
                 is CheckoutResult.Failure -> {
                     _uiState.update {
-                        it.copy(isProcessing = false, error = result.reason)
+                        it.copy(isProcessing = false, error = checkoutResult.reason)
                     }
                 }
             }
@@ -70,19 +110,27 @@ class CheckoutViewModel @Inject constructor(
     }
 
     /**
-     * ViewModel уведомляет UI, что ошибка показана — зануляем, чтобы не было повторов.
+     * Зануляем ошибку после показа Snackbar, чтобы она не показывалась повторно.
      */
     fun onErrorShown() {
         _uiState.update { it.copy(error = null) }
     }
 
     /**
-     * Декодирует JSON-строку из SavedStateHandle в список товаров.
-     * Если строка пустая или битая — возвращаем пустой список.
+     * Парсит JSON от SDK ЮKassa и достаёт поле paymentToken.
+     */
+    private fun parsePaymentToken(json: String): String? {
+        return runCatching {
+            val map = Gson().fromJson(json, Map::class.java)
+            map["paymentToken"] as? String
+        }.getOrNull()
+    }
+
+    /**
+     * Декодирует JSON-строку со списком товаров в List<CheckoutItem>.
      */
     private fun decodeItems(json: String?): List<CheckoutItem> {
         if (json.isNullOrBlank()) return emptyList()
-
         return runCatching {
             val type = object : TypeToken<List<CheckoutItem>>() {}.type
             Gson().fromJson<List<CheckoutItem>>(json, type)
@@ -90,10 +138,6 @@ class CheckoutViewModel @Inject constructor(
     }
 
     companion object {
-        /**
-         * Ключ, под которым список товаров кладётся в аргументы навигации.
-         * Используется и в графе навигации, и здесь.
-         */
         const val ARG_ITEMS_JSON = "items_json"
     }
 }

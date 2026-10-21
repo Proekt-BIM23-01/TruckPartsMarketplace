@@ -1,10 +1,17 @@
+import java.util.Properties
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.kapt)
     alias(libs.plugins.hilt)
-    id("org.jetbrains.kotlin.plugin.parcelize")   // ← без alias, без версии
+    id("org.jetbrains.kotlin.plugin.parcelize")
 }
 
 android {
@@ -15,6 +22,17 @@ android {
         minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+
+        buildConfigField(
+            "String",
+            "YOOKASSA_CLIENT_KEY",
+            "\"${localProperties.getProperty("yookassa.clientApplicationKey") ?: ""}\""
+        )
+        buildConfigField(
+            "String",
+            "YOOKASSA_SHOP_ID",
+            "\"${localProperties.getProperty("yookassa.shopId") ?: ""}\""
+        )
     }
 
     buildTypes {
@@ -35,6 +53,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -43,10 +62,8 @@ kapt {
 }
 
 dependencies {
-    // Core
     implementation(libs.androidx.core.ktx)
 
-    // Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -54,33 +71,25 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
 
-    // ViewModel
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    // Navigation
     implementation(libs.androidx.navigation.compose)
 
-    // Hilt
     implementation(libs.hilt.android)
     kapt(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
 
-    // Retrofit
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.gson)
     implementation(libs.okhttp.logging)
 
-    // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
-    // Gson
     implementation(libs.gson)
 
-    // YooKassa SDK
     implementation("ru.yoomoney.sdk.kassa.payments:yookassa-android-sdk:8.4.0")
 
-    // Tests
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -1,5 +1,8 @@
 package com.example.feature.checkout.ui
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,19 +27,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.feature.checkout.ui.components.CheckoutItemRow
 import com.example.feature.checkout.ui.components.TotalSection
+import com.google.gson.Gson
+import ru.yoomoney.sdk.kassa.payments.Checkout
 
-/**
- * Главный экран оформления заказа.
- *
- * @param onBackClick - колбэк для кнопки "Назад" в TopAppBar.
- * @param onSuccess - колбэк, вызывается после успешной оплаты. Принимает orderId.
- * @param viewModel - Hilt-ViewModel, создаётся автоматически.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CheckoutScreen(
@@ -46,18 +45,33 @@ fun CheckoutScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
-    // Показываем ошибки в Snackbar. Как только ошибка обработана — зануляем её.
+    //import ru.yoomoney.sdk.kassa.payments.Checkout // Добавь этот импорт, если его нет
+
+    val paymentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            // Используем официальный метод извлечения результата
+            val tokenizationResult = result.data?.let { Checkout.createTokenizationResult(it) }
+            val token = tokenizationResult?.paymentToken
+
+            // Отправляем токен в ViewModel (обернем в простую JSON-строку, чтобы не менять логику парсинга)
+            val json = Gson().toJson(mapOf("paymentToken" to token))
+            viewModel.onPaymentResult(json)
+        } else {
+            // Пользователь отменил оплату (RESULT_CANCELED) или произошла ошибка
+            viewModel.onPaymentResult(null)
+        }
+    }
+
     LaunchedEffect(state.error) {
         val error = state.error ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(
-            message = error.toUserMessage(),
-            actionLabel = "OK"
-        )
+        snackbarHostState.showSnackbar(message = error.toUserMessage(), actionLabel = "OK")
         viewModel.onErrorShown()
     }
 
-    // При успешной оплате — сообщаем наружу (навигация пойдёт на экран успеха).
     LaunchedEffect(state.successOrderId) {
         val orderId = state.successOrderId ?: return@LaunchedEffect
         onSuccess(orderId)
@@ -69,10 +83,7 @@ fun CheckoutScreen(
                 title = { Text("Оформление заказа") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Назад"
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
                     }
                 }
             )
@@ -83,7 +94,10 @@ fun CheckoutScreen(
                 total = state.totalAmount,
                 isProcessing = state.isProcessing,
                 enabled = state.canPay,
-                onPayClick = viewModel::onPayClicked
+                onPayClick = {
+                    val intent = viewModel.createPaymentIntent(context as Activity)
+                    paymentLauncher.launch(intent)
+                }
             )
         }
     ) { paddingValues ->
@@ -97,10 +111,7 @@ fun CheckoutScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(
-                    items = state.items,
-                    key = { it.productId }
-                ) { item ->
+                items(state.items, key = { it.productId }) { item ->
                     CheckoutItemRow(item)
                 }
             }
@@ -110,10 +121,7 @@ fun CheckoutScreen(
 
 @Composable
 private fun EmptyState(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
             text = "Нет товаров для оплаты",
             style = MaterialTheme.typography.bodyLarge,
