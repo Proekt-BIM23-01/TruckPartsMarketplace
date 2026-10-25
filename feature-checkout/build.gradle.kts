@@ -33,6 +33,16 @@ android {
             "YOOKASSA_SHOP_ID",
             "\"${localProperties.getProperty("yookassa.shopId") ?: ""}\""
         )
+        buildConfigField(
+            "String",
+            "SUPABASE_URL",
+            "\"${localProperties.getProperty("supabase.url") ?: ""}\""
+        )
+        buildConfigField(
+            "String",
+            "SUPABASE_ANON_KEY",
+            "\"${localProperties.getProperty("supabase.anonKey") ?: ""}\""
+        )
     }
 
     buildTypes {

@@ -1,6 +1,7 @@
 package com.example.feature.checkout.di
 
 import com.example.feature.checkout.data.FakeCheckoutRepository
+import com.example.feature.checkout.data.SupabaseCheckoutRepository
 import com.example.feature.checkout.domain.CheckoutRepository
 import dagger.Binds
 import dagger.Module
@@ -22,6 +23,6 @@ abstract class CheckoutModule {
     @Binds
     @Singleton
     abstract fun bindCheckoutRepository(
-        impl: FakeCheckoutRepository
+        impl: SupabaseCheckoutRepository
     ): CheckoutRepository
 }
