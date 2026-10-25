@@ -10,6 +10,7 @@ import com.example.feature.checkout.navigation.navigateToCheckout
 import com.example.feature.checkout.navigation.registerCheckoutGraph
 import com.example.truckparts.ui.cart.CartScreen
 import com.example.truckparts.ui.success.SuccessScreen
+import com.example.feature_orders.ui.OrdersScreen
 
 /**
  * Единая навигация приложения. Здесь регистрируются все маршруты:
@@ -33,6 +34,16 @@ fun AppNavHost() {
             CartScreen(
                 onCheckoutClick = { itemsJson ->
                     navController.navigateToCheckout(itemsJson)
+                },
+                onOrdersClick = {                          // <-- должна быть эта строка
+                    navController.navigate("orders")
+                }
+            )
+        }
+        composable("orders") {
+            OrdersScreen(
+                onOrderClick = { orderId ->
+                    android.util.Log.d("Orders", "Клик по заказу $orderId")
                 }
             )
         }

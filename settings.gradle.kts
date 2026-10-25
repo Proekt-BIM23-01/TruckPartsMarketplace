@@ -23,3 +23,4 @@ rootProject.name = "TruckPartsMarketplace"
 include(":app")
 
 include(":feature-checkout")
+include(":feature-orders")

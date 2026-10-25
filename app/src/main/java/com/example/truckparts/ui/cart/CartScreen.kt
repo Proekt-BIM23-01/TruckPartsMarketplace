@@ -28,7 +28,8 @@ import java.math.BigDecimal
  */
 @Composable
 fun CartScreen(
-    onCheckoutClick: (itemsJson: String) -> Unit
+    onCheckoutClick: (itemsJson: String) -> Unit,
+    onOrdersClick: () -> Unit
 ) {
     // Тестовый список товаров. Должен совпадать с моделью CheckoutItem.
     // Собираем руками, чтобы не зависеть от модуля оплаты на этом этапе.
@@ -67,6 +68,13 @@ fun CartScreen(
         )
 
         Spacer(Modifier.height(16.dp))
+
+        Button(
+            onClick = onOrdersClick,   // <-- именно onOrdersClick
+            modifier = Modifier.fillMaxWidth().height(48.dp)
+        ) {
+            Text("Мои заказы")
+        }
 
         Button(
             onClick = { onCheckoutClick(testItemsJson) },
