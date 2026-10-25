@@ -8,18 +8,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.feature.checkout.navigation.navigateToCheckout
 import com.example.feature.checkout.navigation.registerCheckoutGraph
+import com.example.feature_orders.ui.OrderDetailsScreen
+import com.example.feature_orders.ui.OrdersScreen
 import com.example.truckparts.ui.cart.CartScreen
 import com.example.truckparts.ui.success.SuccessScreen
-import com.example.feature_orders.ui.OrdersScreen
 
-/**
- * Единая навигация приложения. Здесь регистрируются все маршруты:
- * - cart — корзина (заглушка)
- * - checkout — модуль оплаты (регистрируется через публичный API feature-checkout)
- * - success — экран успеха
- */
 const val CART_ROUTE = "cart"
 const val SUCCESS_ROUTE = "success"
+const val ORDERS_ROUTE = "orders"
+const val ORDER_DETAILS_ROUTE = "order_details"
 
 @Composable
 fun AppNavHost() {
@@ -29,35 +26,41 @@ fun AppNavHost() {
         navController = navController,
         startDestination = CART_ROUTE
     ) {
-        // Стартовый экран — корзина
+        // 1. Стартовый экран — корзина
         composable(CART_ROUTE) {
             CartScreen(
                 onCheckoutClick = { itemsJson ->
                     navController.navigateToCheckout(itemsJson)
                 },
-                onOrdersClick = {                          // <-- должна быть эта строка
-                    navController.navigate("orders")
+                onOrdersClick = {
+                    navController.navigate(ORDERS_ROUTE)
                 }
             )
         }
-        composable("orders") {
+
+        // 2. Экран «Мои заказы»
+        composable(ORDERS_ROUTE) {
             OrdersScreen(
                 onOrderClick = { orderId ->
-                    android.util.Log.d("Orders", "Клик по заказу $orderId")
+                    navController.navigate("$ORDER_DETAILS_ROUTE/$orderId")
                 }
             )
         }
 
-        // Регистрируем маршрут оплаты из модуля feature-checkout.
-        // app-модуль не знает, что внутри — ViewModel, Repository, экран. Только API.
-        registerCheckoutGraph(navController)
+        // 3. Экран деталей заказа
+        composable(
+            route = "$ORDER_DETAILS_ROUTE/{orderId}",
+            arguments = listOf(navArgument("orderId") { type = NavType.StringType })
+        ) {
+            OrderDetailsScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
 
-        // Экран успеха
+        // 4. Экран успеха (сюда переходим после оплаты)
         composable(
             route = "$SUCCESS_ROUTE/{orderId}",
-            arguments = listOf(
-                navArgument("orderId") { type = NavType.StringType }
-            )
+            arguments = listOf(navArgument("orderId") { type = NavType.StringType })
         ) { backStackEntry ->
             val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
             SuccessScreen(
@@ -69,5 +72,8 @@ fun AppNavHost() {
                 }
             )
         }
+
+        // 5. Регистрируем маршрут оплаты из модуля feature-checkout
+        registerCheckoutGraph(navController)
     }
 }

@@ -17,7 +17,7 @@ interface OrdersApi {
     @GET("rest/v1/order_items")
     suspend fun getOrderItems(
         @Header("apikey") apiKey: String,
-        @Query("order_id") orderId: String,
+        @Query("order_id") orderId: String,   // например, "eq.5"
         @Query("select") select: String = "*"
     ): List<OrderItemDto>
 }
