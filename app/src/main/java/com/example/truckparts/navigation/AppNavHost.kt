@@ -1,5 +1,6 @@
 package com.example.truckparts.navigation
 
+
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -10,7 +11,7 @@ import com.example.feature.checkout.navigation.navigateToCheckout
 import com.example.feature.checkout.navigation.registerCheckoutGraph
 import com.example.feature_orders.ui.OrderDetailsScreen
 import com.example.feature_orders.ui.OrdersScreen
-import com.example.truckparts.ui.cart.CartScreen
+import com.example.feature_cart.ui.CartScreen
 import com.example.truckparts.ui.success.SuccessScreen
 
 const val CART_ROUTE = "cart"

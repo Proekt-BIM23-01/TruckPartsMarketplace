@@ -47,6 +47,8 @@ kapt {
 
 dependencies {
 
+    implementation(project(":feature-cart"))
+
     implementation(project(":feature-orders"))
 
     // Core

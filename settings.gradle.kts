@@ -24,3 +24,4 @@ include(":app")
 
 include(":feature-checkout")
 include(":feature-orders")
+include(":feature-cart")
