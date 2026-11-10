@@ -9,7 +9,8 @@ data class OrderInsertDto(
     @SerializedName("buyer_id") val buyerId: Long,
     @SerializedName("status") val status: String = "created",
     @SerializedName("total_amount") val totalAmount: String,
-    @SerializedName("currency") val currency: String = "RUB"
+    @SerializedName("currency") val currency: String = "RUB",
+    @SerializedName("delivery_code") val deliveryCode: String? = null // <-- добавили
 )
 
 /**
@@ -30,5 +31,6 @@ data class OrderResponseDto(
     @SerializedName("id") val id: Long,
     @SerializedName("buyer_id") val buyerId: Long,
     @SerializedName("status") val status: String,
-    @SerializedName("total_amount") val totalAmount: String
+    @SerializedName("total_amount") val totalAmount: String,
+    @SerializedName("delivery_code") val deliveryCode: String? = null // <-- добавили
 )

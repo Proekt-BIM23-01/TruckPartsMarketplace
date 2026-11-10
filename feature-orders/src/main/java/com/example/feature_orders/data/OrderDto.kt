@@ -8,7 +8,8 @@ data class OrderDto(
     @SerializedName("status") val status: String,
     @SerializedName("total_amount") val totalAmount: String,
     @SerializedName("currency") val currency: String,
-    @SerializedName("created_at") val createdAt: String
+    @SerializedName("created_at") val createdAt: String,
+    @SerializedName("delivery_code") val deliveryCode: String? = null // <-- добавили
 )
 
 data class OrderItemDto(

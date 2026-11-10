@@ -33,10 +33,13 @@ class SupabaseCheckoutRepository @Inject constructor(
             }.toPlainString()
 
             // 2. Вставляем заказ
+
+            val deliveryCode = (1000..9999).random().toString()
             val orderDto = OrderInsertDto(
-                buyerId = 1L,   // TODO: заменить на реального пользователя
+                buyerId = 1L,
                 status = "paid",
-                totalAmount = totalAmount
+                totalAmount = totalAmount,
+                deliveryCode = deliveryCode // <-- передали
             )
 
             val createdOrders = api.insertOrder(

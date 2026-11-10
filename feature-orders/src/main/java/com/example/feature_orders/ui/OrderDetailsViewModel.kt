@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.feature_orders.BuildConfig
+import com.example.feature_orders.data.OrderDto
 import com.example.feature_orders.data.OrderItemDto
 import com.example.feature_orders.data.OrdersApi
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +23,9 @@ class OrderDetailsViewModel @Inject constructor(
 
     private val orderId: Long = savedStateHandle.get<String>("orderId")?.toLongOrNull() ?: 0L
 
+    private val _order = MutableStateFlow<OrderDto?>(null)
+    val order: StateFlow<OrderDto?> = _order.asStateFlow()
+
     private val _items = MutableStateFlow<List<OrderItemDto>>(emptyList())
     val items: StateFlow<List<OrderItemDto>> = _items.asStateFlow()
 
@@ -29,18 +33,26 @@ class OrderDetailsViewModel @Inject constructor(
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     init {
-        loadItems()
+        loadDetails()
     }
 
-    private fun loadItems() {
+    private fun loadDetails() {
         viewModelScope.launch {
             _isLoading.update { true }
             try {
-                val response = api.getOrderItems(
+                // 1. Загружаем заказ (статус, код получения)
+                val orders = api.getOrderById(
+                    apiKey = BuildConfig.SUPABASE_ANON_KEY,
+                    id = "eq.$orderId"
+                )
+                _order.update { orders.firstOrNull() }
+
+                // 2. Загружаем позиции
+                val items = api.getOrderItems(
                     apiKey = BuildConfig.SUPABASE_ANON_KEY,
                     orderId = "eq.$orderId"
                 )
-                _items.update { response }
+                _items.update { items }
             } catch (e: Exception) {
                 android.util.Log.e("OrderDetailsError", "Ошибка: ${e.message}")
             } finally {
