@@ -1,6 +1,7 @@
 package com.example.truckparts.navigation
 
-
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.truckparts.viewmodel.AppViewModel
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -22,6 +23,7 @@ const val ORDER_DETAILS_ROUTE = "order_details"
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
+    val appViewModel: AppViewModel = hiltViewModel()
 
     NavHost(
         navController = navController,
@@ -64,6 +66,27 @@ fun AppNavHost() {
             arguments = listOf(navArgument("orderId") { type = NavType.StringType })
         ) { backStackEntry ->
             val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
+            SuccessScreen(
+                orderId = orderId,
+                onBackToCart = {
+                    navController.navigate(CART_ROUTE) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = "$SUCCESS_ROUTE/{orderId}",
+            arguments = listOf(navArgument("orderId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
+
+            // Очищаем корзину, как только попали на экран успеха
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                appViewModel.clearCart()
+            }
+
             SuccessScreen(
                 orderId = orderId,
                 onBackToCart = {

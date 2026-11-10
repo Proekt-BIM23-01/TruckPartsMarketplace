@@ -23,4 +23,10 @@ interface CartApi {
         @Header("apikey") apiKey: String,
         @Query("id") id: String
     )
+
+    @DELETE("rest/v1/cart_items")
+    suspend fun clearCart(
+        @Header("apikey") apiKey: String,
+        @Query("buyer_id") buyerId: String = "eq.1"
+    )
 }

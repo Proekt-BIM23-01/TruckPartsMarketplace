@@ -32,6 +32,7 @@ fun CartScreen(
         topBar = { TopAppBar(title = { Text("Корзина") }) }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            // 1. Основное содержимое (список или заглушка)
             if (state.isLoading) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -56,6 +57,7 @@ fun CartScreen(
                     }
                 }
 
+                // Итоговая сумма
                 val total = state.items.fold(BigDecimal.ZERO) { acc, item ->
                     val price = item.product?.price?.toBigDecimalOrNull() ?: BigDecimal.ZERO
                     acc + price.multiply(BigDecimal(item.quantity))
@@ -67,23 +69,30 @@ fun CartScreen(
                     modifier = Modifier.padding(16.dp)
                 )
 
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            val itemsJson = Gson().toJson(state.items.map { it.toCheckoutJson() })
-                            onCheckoutClick(itemsJson)
-                        },
-                        modifier = Modifier.fillMaxWidth().height(52.dp)
-                    ) {
-                        Text("Перейти к оплате")
-                    }
-                    OutlinedButton(
-                        onClick = onOrdersClick,
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
-                    ) {
-                        Text("Мои заказы")
-                    }
+                // Кнопка "Перейти к оплате" — только если есть товары
+                Button(
+                    onClick = {
+                        val itemsJson = Gson().toJson(state.items.map { it.toCheckoutJson() })
+                        onCheckoutClick(itemsJson)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .padding(horizontal = 16.dp)
+                ) {
+                    Text("Перейти к оплате")
                 }
+            }
+
+            // 2. Кнопка "Мои заказы" — ВСЕГДА внизу
+            OutlinedButton(
+                onClick = onOrdersClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                Text("Мои заказы")
             }
         }
     }

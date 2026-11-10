@@ -22,4 +22,6 @@ class CartRepository @Inject constructor(
 
     suspend fun removeItem(cartItemId: Long) =
         api.removeItem(apiKey = key, id = "eq.$cartItemId")
+
+    suspend fun clearCart() = api.clearCart(apiKey = key)
 }
